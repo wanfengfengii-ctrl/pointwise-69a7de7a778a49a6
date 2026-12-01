@@ -2,7 +2,15 @@ import json
 import re
 import sqlite3
 from contextlib import contextmanager
+from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+
+@dataclass(frozen=True)
+class StatusResponse:
+    """A successful business reply whose HTTP status is not 200 (e.g. 202)."""
+    status: int
+    value: object
 
 
 class BusinessError(Exception):
@@ -95,7 +103,10 @@ class JsonRequestHandler(BaseHTTPRequestHandler):
             body = self._body() if method == 'POST' else {}
             with transaction(self.server.database) as db:
                 result = self.route(db, method, parts, body)
-            self._send_json(200, result)
+            if isinstance(result, StatusResponse):
+                self._send_json(result.status, result.value)
+            else:
+                self._send_json(200, result)
         except BusinessError as error:
             self._send_json(error.status, {'error': error.code})
 

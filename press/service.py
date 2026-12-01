@@ -5,12 +5,15 @@ from editor.editions import freeze_edition, read_edition
 from editor.pages import read_page, register_page
 from editor.paper_profiles import seed_profiles
 from editor.revisions import read_revision, register_revision
-from handoff.orders import create_order_schema, issue_order, read_order
+from handoff.orders import create_order_schema, issue_order, order_to_record, read_order
+from handoff.recall_notices import parse_recall_notice
 from layout.proofs import create_proof_schema, get_or_create_proof
+from press.recalls import create_recall_schema, create_recall, read_recall, settle_recall
 from press.runs import create_run_schema, register_run
 from press.sheet_register import create_sheet_schema, record_impression
 from press.spoilage import create_spoilage_schema, mark_spoiled
-from station_http import JsonRequestHandler, LocalHTTPServer, fields, missing, run_station, transaction
+from station_http import (JsonRequestHandler, LocalHTTPServer, StatusResponse, fields, invalid,
+                          missing, run_station, transaction)
 
 
 def initialize_press(database):
@@ -21,6 +24,7 @@ def initialize_press(database):
         create_sheet_schema(db)
         create_spoilage_schema(db)
         create_order_schema(db)
+        create_recall_schema(db)
         seed_profiles(db)
 
 
@@ -59,9 +63,22 @@ class PressRequestHandler(JsonRequestHandler):
                         'batch_id': sheet.batch_id, 'spoiled': True}
             case ('POST', 'orders'):
                 fields(body, 'order_id', 'edition_id', 'batch_id')
-                return asdict(issue_order(db, body['order_id'], body['edition_id'], body['batch_id']))
+                recallable = body.get('recallable', False)
+                if not isinstance(recallable, bool):
+                    raise invalid()
+                order = issue_order(db, body['order_id'], body['edition_id'], body['batch_id'],
+                                    recallable)
+                return order_to_record(order)
             case ('GET', 'orders', order_id):
-                return asdict(read_order(db, order_id))
+                return order_to_record(read_order(db, order_id))
+            case ('POST', 'recalls'):
+                notice = parse_recall_notice(body)
+                return asdict(create_recall(db, notice))
+            case ('GET', 'recalls', recall_id):
+                view = read_recall(db, recall_id)
+                return StatusResponse(202, view) if view['state'] == 'pending' else view
+            case ('POST', 'recall-results'):
+                return settle_recall(db, body)
         raise missing('unknown_route')
 
 
