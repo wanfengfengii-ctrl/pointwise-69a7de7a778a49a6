@@ -1,0 +1,26 @@
+{
+  "profile_id": "exhibit",
+  "pages": [
+    ["p1", "r1", "河岸展览"],
+    ["p2", "r2", "导览图"],
+    ["p3", "r3", "采集简史"],
+    ["p4", "r4", "标本发现于 1932 年"],
+    ["p5", "r5", "展品说明"],
+    ["p6", "r6", "馆藏地图"],
+    ["p7", "r7", "参观须知"],
+    ["p8", "r8", "鸣谢"]
+  ],
+  "correction": ["p4", "r4b", "标本发现于 1933 年"],
+  "batch": {"batch_id": "day", "width": 200, "height": 100},
+  "left": [10, 20, 70, 80],
+  "right": [130, 20, 190, 80],
+  "fold": {"start": [100, 0], "end": [100, 100]},
+  "papers": [
+    {"paper_id": "X", "source_edition": "E1", "front": ["r8", "r1"], "back": ["r7", "r2"]},
+    {"paper_id": "Y", "source_edition": "E1", "front": ["r1", "r8"], "back": ["r7", "r2"]},
+    {"paper_id": "Z", "source_edition": "E1", "front": ["r8", "r1"], "back": ["r2", "r7"]},
+    {"paper_id": "Q", "source_edition": "E2", "front": ["r6", "r3"], "back": ["r4b", "r5"]},
+    {"paper_id": "F", "source_edition": "E1", "front": ["r8", "r1"], "back": ["r2", "r7"],
+     "fold": {"start": [101, 0], "end": [101, 100]}}
+  ]
+}
